@@ -47,7 +47,7 @@ function draw(a){const med=['🥇','🥈','🥉'];
  $('list').innerHTML=a.slice(0,50).map((e,i)=>`<div class="row"><span class="r">${med[i]||(i+1)+'.'}</span><span class="n">${esc(e.name)}${e.fin?' 🏁':''}</span><span class="s">${e.score}</span><span class="g">${e.good||0}</span><span class="t">${fmt(e.time)}</span></div>`).join('')}
 const GP=()=>LVL===2?'/gp2':'/gp',U=()=>DB+GP()+'/scores.json';
 function setLvl(n){LVL=n;try{history.replaceState(null,'','?lvl='+n)}catch(e){}document.getElementById('t1').classList.toggle('on',n===1);document.getElementById('t2').classList.toggle('on',n===2);document.getElementById('h1s').textContent=n===2?'Kamnik → Trst':'Ljubljana → Kamnik';load()}
-async function load(){try{const r=await fetch(U()+'?orderBy="score"&limitToLast=100');if(!r.ok)throw 0;const d=await r.json()||{};
+async function load(){try{let r=await fetch(U()+'?orderBy="score"&limitToLast=100');if(!r.ok)r=await fetch(U());if(!r.ok)throw 0;const d=await r.json()||{};
  draw(Object.keys(d).filter(k=>d[k]&&d[k].name&&typeof d[k].score==='number').map(k=>Object.assign({id:k},d[k])).sort((a,b)=>b.score-a.score||a.time-b.time));
  $('dot').className='dot on';$('st').textContent='V živo · osveženo '+new Date().toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
  catch(e){$('dot').className='dot off';$('st').textContent='Brez povezave – poskušam znova …'}}
