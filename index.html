@@ -1753,7 +1753,7 @@ function frame(now){const rdt=(now-last)/1000,dt=Math.min(.05,rdt);last=now;cons
  const d=Math.atan2(Math.sin(p.base-camYaw),Math.cos(p.base-camYaw));camYaw+=d*(1-Math.exp(-6*dt));
  const fx=Math.sin(camYaw),fz=Math.cos(camYaw),pp=p.g.position,sh=(p.nOn?.12:0)+(p.crashT>0?.25:0)+(p.flat?.03:0);
  if(camMode===0){cam.position.set(pp.x-fx*6.6+rnd(-sh,sh),3.0+rnd(-sh,sh),pp.z-fz*6.6);cam.lookAt(pp.x+fx*12,1.25,pp.z+fz*12)}
- else{cam.position.set(pp.x+fx*CKE.z+rnd(-sh,sh)*.3,CKE.y+rnd(-sh,sh)*.3,pp.z+fz*CKE.z);cam.lookAt(pp.x+fx*30,CKE.y-30*Math.tan(CKP),pp.z+fz*30);cam.rotateZ(-p.lean.rotation.z*1.4)}
+ else{cam.position.set(pp.x+fx*CKE.z+rnd(-sh,sh)*.3,CKE.y+rnd(-sh,sh)*.3,pp.z+fz*CKE.z);cam.lookAt(pp.x+fx*30,CKE.y-30*Math.tan(CKP),pp.z+fz*30);cam.rotateZ(-p.lean.rotation.z*.55)}
  const fov=64+p.v*.22+(p.nOn?10:0)+(innerWidth<innerHeight?24:0);cam.fov+=(fov-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix();
  sky.position.copy(cam.position);sunM.position.copy(cam.position).add(new R.Vector3(-1500,1250,1700).setLength(7000));glow.position.copy(sunM.position);
  // HUD
