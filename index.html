@@ -1570,10 +1570,23 @@ function radioUI(){const b=$('rd');if(b)b.classList.toggle('on',RADIO.on)}
 function toggleRadio(){RADIO.on=!RADIO.on;if(RADIO.on)radioPlay();else if(state!=='menu'){try{BGM.pause()}catch(e){}}radioUI();msg(RADIO.on?'📻 '+RADIO.name:'📻 Radio izklopljen',1800)}
 const TRACKS=[{n:'Kamnik Grand Prix',i:'🏁',u:'music.mp3'},{n:'Disko',i:'🪩',u:'music-disko.mp3'},{n:'Pop',i:'🎤',u:'music-pop.mp3'},{n:'Drill',i:'🎧',u:'music-drill.mp3'}];let trkI=0;
 BGM.addEventListener('ended',()=>{if(!RADIO.on)return;let n=0;if(TRACKS.length>1)do{n=Math.floor(Math.random()*TRACKS.length)}while(n===trkI);radioSet(n)});
-function radioSet(i){const t=TRACKS[i];trkI=i;try{BGM.src=t.u}catch(e){return}BGM.loop=false;RADIO.name=t.n;RADIO.on=true;radioPlay();radioUI();msg('📻 '+t.n,2000)}
+// ---------- glasba brez povezave: vse pesmi se prenesejo na napravo ----------
+const MCACHE='gp-music',mLoc={};let mDone=0;
+async function musicLocal(u){if(mLoc[u])return mLoc[u];try{if(!('caches' in window))return null;const c=await caches.open(MCACHE),r=await c.match(u);if(r){const b=await r.blob();if(b.size>10000){mLoc[u]=URL.createObjectURL(b);return mLoc[u]}}}catch(e){}return null}
+async function musicSync(){if(!('caches' in window))return;try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+ let n=0;try{const c=await caches.open(MCACHE);for(const t of TRACKS){let ok=!!(await c.match(t.u));
+  if(!ok&&navigator.onLine){try{const r=await fetch(t.u,{cache:'reload'});if(r.ok&&r.status===200){await c.put(t.u,r);ok=true}}catch(e){}}
+  if(ok)n++}}catch(e){}
+ mDone=n;try{const e=$('rmst');if(e)e.textContent=mStat()}catch(e){}}
+function mStat(){return mDone>=TRACKS.length?'💾 Vse pesmi so shranjene – igrajo tudi brez povezave':'⏳ Shranjujem pesmi na napravo … '+mDone+'/'+TRACKS.length}
+// brez povezave (ali če splet odpove): predvajaj iz naprave
+async function bgmLocal(){const t=TRACKS[trkI]||TRACKS[0],l=await musicLocal(t.u);if(l&&BGM.src!==l){const play=!BGM.paused||RADIO.on;BGM.src=l;BGM.load();if(play){try{BGM.play().catch(()=>{})}catch(e){}}}}
+BGM.addEventListener('error',bgmLocal);if(!navigator.onLine)bgmLocal();
+setTimeout(musicSync,5000);window.addEventListener('online',musicSync);
+async function radioSet(i){const t=TRACKS[i];trkI=i;let l=mLoc[t.u]||(!navigator.onLine?await musicLocal(t.u):null);try{BGM.src=l||t.u}catch(e){return}BGM.loop=false;RADIO.name=t.n;RADIO.on=true;radioPlay();radioUI();msg('📻 '+t.n,2000)}
 function radioMenu(open){let m=$('rmn');if(!m){m=document.createElement('div');m.id='rmn';document.body.appendChild(m);document.addEventListener('pointerdown',e=>{if(m.style.display==='block'&&!e.target.closest('#rmn')&&!e.target.closest('#rd'))m.style.display='none'})}
  if(open===false){m.style.display='none';return}
- m.innerHTML='<h4>📻 Radio</h4>'+TRACKS.map((t,i)=>`<button data-i="${i}" class="${RADIO.on&&trkI===i?'on':''}">${t.i} ${t.n}${i===0?' <small>(ob zagonu)</small>':''}</button>`).join('')+`<button data-i="off" class="${RADIO.on?'':'on'}">🔇 Radio izklopljen</button>`;
+ m.innerHTML='<h4>📻 Radio</h4><p id="rmst" style="font-size:11px;opacity:.75;margin:0 0 6px">'+mStat()+'</p>'+TRACKS.map((t,i)=>`<button data-i="${i}" class="${RADIO.on&&trkI===i?'on':''}">${t.i} ${t.n}${i===0?' <small>(ob zagonu)</small>':''}</button>`).join('')+`<button data-i="off" class="${RADIO.on?'':'on'}">🔇 Radio izklopljen</button>`;
  m.style.display='block';m.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.i;m.style.display='none';
   if(v==='off'){if(RADIO.on)toggleRadio()}else{radioSet(+v);if(!AU.rad)setSndMode(AU.mode==='off'?'radio':'all')}}}
 {const b=$('rd');
