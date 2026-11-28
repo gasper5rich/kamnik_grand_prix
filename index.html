@@ -1568,7 +1568,7 @@ const RADIO={on:true,name:'Radio Kamnik – naložena pesem',timer:0,long:false}
 function radioPlay(){try{BGM.muted=!AU.on;BGM.volume=state==='menu'?.8:.5;const r=BGM.play();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 function radioUI(){const b=$('rd');if(b)b.classList.toggle('on',RADIO.on)}
 function toggleRadio(){RADIO.on=!RADIO.on;if(RADIO.on)radioPlay();else if(state!=='menu'){try{BGM.pause()}catch(e){}}radioUI();msg(RADIO.on?'📻 '+RADIO.name:'📻 Radio izklopljen',1800)}
-const TRACKS=[{n:'Kamnik Grand Prix',i:'🏁',u:'music.mp3'},{n:'Disko',i:'🪩',u:'music-disko.mp3'},{n:'Pop',i:'🎤',u:'music-pop.mp3'}];let trkI=0;
+const TRACKS=[{n:'Kamnik Grand Prix',i:'🏁',u:'music.mp3'},{n:'Disko',i:'🪩',u:'music-disko.mp3'},{n:'Pop',i:'🎤',u:'music-pop.mp3'},{n:'Drill',i:'🎧',u:'music-drill.mp3'}];let trkI=0;
 BGM.addEventListener('ended',()=>{if(!RADIO.on)return;let n=0;if(TRACKS.length>1)do{n=Math.floor(Math.random()*TRACKS.length)}while(n===trkI);radioSet(n)});
 function radioSet(i){const t=TRACKS[i];trkI=i;try{BGM.src=t.u}catch(e){return}BGM.loop=false;RADIO.name=t.n;RADIO.on=true;radioPlay();radioUI();msg('📻 '+t.n,2000)}
 function radioMenu(open){let m=$('rmn');if(!m){m=document.createElement('div');m.id='rmn';document.body.appendChild(m);document.addEventListener('pointerdown',e=>{if(m.style.display==='block'&&!e.target.closest('#rmn')&&!e.target.closest('#rd'))m.style.display='none'})}
