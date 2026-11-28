@@ -1189,7 +1189,7 @@ function fmt(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,
 // ---------- lestvica, deljenje ----------
 const GAME_URL=(location.protocol.startsWith('http')&&!/claude\.ai|claudeusercontent/.test(location.hostname)?location.origin+location.pathname.replace(/index\.html$/,''):'https://gasper5rich.github.io/kamnik_grand_prix').replace(/\/$/,'');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function lbGet(){try{const a=JSON.parse(localStorage.getItem('gpk_lb2'+LK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function lbGet(lv){try{const a=JSON.parse(localStorage.getItem('gpk_lb2'+(lv?(lv===2?'2':''):LK))||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
 function lbSave(a){try{localStorage.setItem('gpk_lb2'+LK,JSON.stringify(a))}catch(e){}}
 function lbSorted(a){return a.slice().sort((x,y)=>y.s-x.s||x.t-y.t)}
 function myName(){try{return localStorage.getItem('gpk_name')||'Roman'}catch(e){return'Roman'}}
@@ -1204,7 +1204,8 @@ function panelOpen(html){const cardVis=$('card').style.display==='block';panelPr
 function panelBack(){if(panelPrev===null)showCover();else{$('card').innerHTML=panelPrev;if(panelPrev.indexOf('id="go"')>=0)$('go').onclick=start}panelPrev=null}
 // ---------- splošna lestvica (Firebase Realtime Database, REST – enako kot pri kvizu) ----------
 const GLB={url:'https://kamnikgrandprix-default-rtdb.europe-west1.firebasedatabase.app',path:OPEN?'/gp2/scores':'/gp/scores'};
-const gUrl=(p,q)=>GLB.url+GLB.path+(p||'')+'.json'+(q||'');
+let glLv=LV===2?2:1;
+const gUrl=(p,q,lv)=>GLB.url+(lv?(lv===2?'/gp2/scores':'/gp/scores'):GLB.path)+(p||'')+'.json'+(q||'');
 function gPid(){try{let v=localStorage.getItem('gpk_pid');if(!v){v='p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);localStorage.setItem('gpk_pid',v)}return v}catch(e){return'p'+Math.random().toString(36).slice(2,12)}}
 let gSend=false,gRetry=null;
 function gPending(){try{return JSON.parse(localStorage.getItem('gpk_gpend')||'null')}catch(e){return null}}
@@ -1223,7 +1224,7 @@ function gSubmit(sc,fin,good,time){let gb=0;try{gb=+localStorage.getItem('gpk_gb
  try{fetch(GLB.url+(OPEN?'/gp2':'/gp')+'/reset.json').then(r=>r.json()).then(t=>{let k=0;try{k=+localStorage.getItem('gpk_rs'+LK)||0}catch(e){}if(typeof t==='number'&&t>k){gb=0;try{localStorage.setItem('gpk_rs'+LK,t);localStorage.removeItem('gpk_gbest'+LK);localStorage.removeItem('gpk_gdata'+LK)}catch(e){}}go()}).catch(go)}catch(e){go()}}
 function gRename(){let d=null;try{d=JSON.parse(localStorage.getItem('gpk_gdata'+LK)||'null')}catch(e){}if(!d)return;gQueue({id:gPid(),d:{name:myName(),score:d.score,good:d.good,time:Math.round(d.time),fin:d.fin,at:Date.now()}})}
 async function gFetch(){const ctl='AbortController' in window?new AbortController():null,t=setTimeout(()=>ctl&&ctl.abort(),6000);
- try{let r=await fetch(gUrl('','?orderBy="score"&limitToLast=60'),ctl?{signal:ctl.signal}:{});if(!r.ok)r=await fetch(gUrl(),ctl?{signal:ctl.signal}:{});if(!r.ok)return null;const d=(await r.json())||{};
+ try{let r=await fetch(gUrl('','?orderBy="score"&limitToLast=60',glLv),ctl?{signal:ctl.signal}:{});if(!r.ok)r=await fetch(gUrl('','',glLv),ctl?{signal:ctl.signal}:{});if(!r.ok)return null;const d=(await r.json())||{};
   return Object.keys(d).filter(k=>d[k]&&d[k].name&&typeof d[k].score==='number').map(k=>Object.assign({id:k},d[k])).sort((a,b)=>b.score-a.score||a.time-b.time)}catch(e){return null}finally{clearTimeout(t)}}
 let glTab='all',glTimer=null;
 function glRows(a){const med=['🥇','🥈','🥉'],me=gPid();
@@ -1232,10 +1233,10 @@ function glRows(a){const med=['🥇','🥈','🥉'],me=gPid();
  return a.slice(0,20).map((e,i)=>`<tr class="${e.id===me?'me':''}"><td>${med[i]||(i+1)+'.'}</td><td style="text-align:left">${esc(e.name)}${e.fin?' 🏁':''}</td><td><b>${e.score}</b></td><td>${fmt(e.time||0)}</td></tr>`).join('')}
 function glUpdate(){const box=$('glt');if(!box){clearInterval(glTimer);return}
  gFetch().then(a=>{const b=$('glt');if(!b)return;b.innerHTML=glRows(a);const m=a&&a.findIndex(e=>e.id===gPid());const st=$('gls');if(st)st.textContent=a===null?'brez povezave':a&&m>=0?'Tvoje mesto: '+(m+1)+'. od '+a.length:a?a.length+' igralcev':''})}
-function openLB(tab){glTab=tab||glTab;const loc=lbSorted(lbGet()).slice(0,10),med=['🥇','🥈','🥉'];
+function openLB(tab,lv){glTab=tab||glTab;if(lv)glLv=lv;const loc=lbSorted(lbGet(glLv)).slice(0,10),med=['🥇','🥈','🥉'];
  const lrows=loc.length?loc.map((e,i)=>`<tr class="${e.id===(lastEntry&&lastEntry.id)?'me':''}"><td>${med[i]||(i+1)+'.'}</td><td style="text-align:left">${esc(e.n)} ${e.f?'🏁':''}</td><td><b>${e.s}</b></td><td>${fmt(e.t)}</td></tr>`).join(''):'<tr><td colspan="4" style="opacity:.7;padding:14px">Še ni rezultatov. Odpelji prvo vožnjo!</td></tr>';
  const all=glTab==='all';
- panelOpen(`<h1>🏆 Lestvica</h1><div class="gtabs"><button class="${all?'on':''}" onclick="openLB('all')">🌍 Vsi igralci</button><button class="${all?'':'on'}" onclick="openLB('me')">📱 Moji rezultati</button></div><table class="glt"><thead><tr><th></th><th style="text-align:left">Igralec</th><th>Točke</th><th>Čas</th></tr></thead><tbody id="${all?'glt':'lcl'}">${all?'<tr><td colspan="4" style="padding:16px;opacity:.8">Nalagam …</td></tr>':lrows}</tbody></table><p id="gls" style="font-size:12px;opacity:.8;min-height:16px;margin:4px 0"></p><p style="font-size:12px;opacity:.65;margin:2px 0">${all?'Šteje tvoj najboljši rezultat. 🏁 = prevožena celotna pot. Lestvica se osvežuje sama.':'Hrani se v tej napravi.'}</p><button class="go" style="background:#0b4ea2" onclick="panelBack()">NAZAJ</button>`);
+ panelOpen(`<h1>🏆 Lestvica</h1><div class="gtabs"><button class="${glLv===1?'on':''}" onclick="openLB(0,1)">🍷 1. stopnja</button><button class="${glLv===2?'on':''}" onclick="openLB(0,2)">🌸 2. stopnja</button></div><p style="font-size:12px;opacity:.75;margin:0 0 2px">${glLv===2?'Kamnik → Trst':'Ljubljana → Kamnik'}</p><div class="gtabs"><button class="${all?'on':''}" onclick="openLB('all')">🌍 Vsi igralci</button><button class="${all?'':'on'}" onclick="openLB('me')">📱 Moji rezultati</button></div><table class="glt"><thead><tr><th></th><th style="text-align:left">Igralec</th><th>Točke</th><th>Čas</th></tr></thead><tbody id="${all?'glt':'lcl'}">${all?'<tr><td colspan="4" style="padding:16px;opacity:.8">Nalagam …</td></tr>':lrows}</tbody></table><p id="gls" style="font-size:12px;opacity:.8;min-height:16px;margin:4px 0"></p><p style="font-size:12px;opacity:.65;margin:2px 0">${all?'Šteje tvoj najboljši rezultat. 🏁 = prevožena celotna pot. Lestvica se osvežuje sama.':'Hrani se v tej napravi.'}</p><button class="go" style="background:#0b4ea2" onclick="panelBack()">NAZAJ</button>`);
  clearInterval(glTimer);if(all){glUpdate();glTimer=setInterval(glUpdate,7000)}}
 function shareText(){return '🏍️ Grand Prix Kamnik – igra za Romanov 60. rojstni dan! '+(OPEN?'Vozi z Mileno od Kamnika do Trsta, pobiraj rožice':'Vozi od Ljubljane do Kamnika, pobiraj vinske steklenice')+' in se izogibaj prometu. Preizkusi jo na telefonu:'}
 function openShare(){const t=encodeURIComponent(shareText()+' '+GAME_URL),u=encodeURIComponent(GAME_URL);
